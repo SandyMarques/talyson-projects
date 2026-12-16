@@ -501,6 +501,43 @@
         #terminal-screen::-webkit-scrollbar-thumb { background: #e7dcc8; border-radius: 4px; }
         .dark #terminal-screen::-webkit-scrollbar-thumb { background: #2c2724; }
 
+
+        /* ---------- Seção Endereço e CEP: cadeia animada ---------- */
+        .fb-node { position: relative; border-radius: 1rem; padding: 1rem; text-align: center; background: #fff; border: 2px solid #e7dcc8; transition: transform .25s ease; }
+        .dark .fb-node { background: #1c1917; border-color: #2c2724; }
+        .fb-node:hover { transform: translateY(-3px); }
+        .fb-node--reserve { opacity: .55; border-style: dashed; }
+        .fb-ico { width: 3rem; height: 3rem; margin: 0 auto .6rem; border-radius: .9rem; display: flex; align-items: center; justify-content: center; background: #f5efe4; color: #44403c; position: relative; }
+        .dark .fb-ico { background: #292524; color: #e7e5e4; }
+        .fb-state { position: absolute; top: -.55rem; right: -.55rem; width: 1.5rem; height: 1.5rem; border-radius: 9999px; display: flex; align-items: center; justify-content: center; color: #fff; opacity: 0; transform: scale(.4); }
+        .fb-state--x { background: #dc2626; }
+        .fb-state--ok { background: #059669; }
+        .fb-node--a { animation: fbBorderFail 12s infinite; }
+        .fb-node--a .fb-state--x { animation: fbPop 12s infinite; }
+        .fb-node--b { animation: fbBorderFailB 12s infinite; }
+        .fb-node--b .fb-state--x { animation: fbPopB 12s infinite; }
+        .fb-node--c { animation: fbBorderOk 12s infinite; }
+        .fb-node--c .fb-state--ok { animation: fbPopC 12s infinite; }
+        .fb-result { animation: fbResult 12s infinite; opacity: 0; }
+        .fb-track { position: absolute; left: 0; top: 0; height: 100%; width: 0; background: linear-gradient(90deg, #f4c81c, #ea580c, #059669); border-radius: 9999px; animation: fbTrack 12s infinite; }
+        @keyframes fbBorderFail { 0%,6% { border-color: #e7dcc8; } 8%,14% { border-color: #f4c81c; box-shadow: 0 0 0 6px rgba(244,200,28,.25); } 18%,88% { border-color: #dc2626; box-shadow: none; } 96%,100% { border-color: #e7dcc8; } }
+        @keyframes fbPop { 0%,15% { opacity: 0; transform: scale(.4); } 19%,88% { opacity: 1; transform: scale(1); } 96%,100% { opacity: 0; transform: scale(.4); } }
+        @keyframes fbBorderFailB { 0%,24% { border-color: #e7dcc8; } 26%,32% { border-color: #f4c81c; box-shadow: 0 0 0 6px rgba(244,200,28,.25); } 36%,88% { border-color: #dc2626; box-shadow: none; } 96%,100% { border-color: #e7dcc8; } }
+        @keyframes fbPopB { 0%,33% { opacity: 0; transform: scale(.4); } 37%,88% { opacity: 1; transform: scale(1); } 96%,100% { opacity: 0; transform: scale(.4); } }
+        @keyframes fbBorderOk { 0%,42% { border-color: #e7dcc8; } 44%,50% { border-color: #f4c81c; box-shadow: 0 0 0 6px rgba(244,200,28,.25); } 54%,88% { border-color: #059669; box-shadow: 0 0 0 6px rgba(5,150,105,.18); } 96%,100% { border-color: #e7dcc8; box-shadow: none; } }
+        @keyframes fbPopC { 0%,51% { opacity: 0; transform: scale(.4); } 55%,88% { opacity: 1; transform: scale(1); } 96%,100% { opacity: 0; transform: scale(.4); } }
+        @keyframes fbResult { 0%,56% { opacity: 0; transform: translateY(8px); } 62%,88% { opacity: 1; transform: none; } 96%,100% { opacity: 0; transform: translateY(8px); } }
+        @keyframes fbTrack { 0% { width: 0; } 55% { width: 60%; } 62%,88% { width: 60%; } 96%,100% { width: 0; } }
+        /* Mapa: CEP x rua */
+        .mp-line { stroke-dasharray: 6 5; animation: mpDash 1.2s linear infinite; }
+        @keyframes mpDash { to { stroke-dashoffset: -22; } }
+        .mp-pin-cep { animation: mpDrift 6s ease-in-out infinite; }
+        .mp-badge { animation: mpBadge 6s ease-in-out infinite; }
+        .mp-ring { transform-origin: center; transform-box: fill-box; animation: mpRing 2s ease-out infinite; }
+        @keyframes mpDrift { 0%,15% { transform: translate(0,0); opacity: 1; } 45%,75% { transform: translate(0,0); opacity: .35; } 100% { opacity: 1; } }
+        @keyframes mpBadge { 0%,35% { opacity: 0; transform: translateY(6px); } 50%,85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+        @keyframes mpRing { from { transform: scale(.6); opacity: .7; } to { transform: scale(2.2); opacity: 0; } }
+
         /* Full Accessibility Support for Reduced Motion */
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after {
@@ -522,6 +559,11 @@
                 animation: none !important;
                 transform: none !important;
             }
+            .fb-node--a, .fb-node--b { border-color: #dc2626 !important; box-shadow: none !important; }
+            .fb-node--c { border-color: #059669 !important; }
+            .fb-state, .fb-result, .mp-badge { opacity: 1 !important; transform: none !important; animation: none !important; }
+            .fb-track { width: 60% !important; animation: none !important; }
+            .mp-line, .mp-pin-cep, .mp-ring { animation: none !important; }
             #scroll-progress {
                 display: none !important;
             }
@@ -862,68 +904,49 @@
                 <div class="text-center mb-10 motion-reveal">
                     <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-600 text-white shadow-sm shadow-red-600/20 text-xs font-semibold mb-4"><i data-lucide="map-pinned" class="w-3.5 h-3.5"></i> ENDEREÇO E CEP</div>
                     <h2 class="text-3xl md:text-4xl font-display font-bold text-stone-900 dark:text-white">Quando o CEP falha, o pedido não pode falhar</h2>
-                    <p class="text-stone-600 dark:text-stone-400 mt-3 text-sm max-w-2xl mx-auto">O frete depende de achar o endereço no mapa. Esse passo vive de serviços de terceiros, e eles erram, demoram e saem do ar. A busca foi refeita para continuar funcionando quando isso acontece.</p>
-                </div>
-                <div class="grid md:grid-cols-2 gap-6">
-                    <article class="card motion-reveal stagger-1 rounded-2xl p-7 border-l-4 border-l-red-500">
-                        <div class="flex items-center gap-3 mb-4">
-                            <div class="w-11 h-11 rounded-xl bg-red-600 shadow-md shadow-red-600/25 flex items-center justify-center"><i data-lucide="triangle-alert" class="w-5 h-5 text-white"></i></div>
-                            <h3 class="text-xl font-bold font-display text-stone-900 dark:text-white">O problema</h3>
-                        </div>
-                        <p class="text-sm text-stone-600 dark:text-stone-300 leading-relaxed mb-4">Uma única fonte de CEP não bastava. Cada falha tinha um efeito diferente no pedido:</p>
-                        <ul class="space-y-2 text-sm text-stone-600 dark:text-stone-300">
-                            <li class="flex gap-2"><i data-lucide="x" class="w-4 h-4 mt-0.5 text-red-600 shrink-0"></i>Serviço fora do ar ou lento: o cliente ficava sem frete</li>
-                            <li class="flex gap-2"><i data-lucide="x" class="w-4 h-4 mt-0.5 text-red-600 shrink-0"></i>Rua longa com um CEP por trecho: o ponto do CEP era só algum lugar da rua, mas o frete saía como se fosse exato</li>
-                            <li class="flex gap-2"><i data-lucide="x" class="w-4 h-4 mt-0.5 text-red-600 shrink-0"></i>Ponto do CEP a cerca de 2 km do endereço real em um caso</li>
-                            <li class="flex gap-2"><i data-lucide="x" class="w-4 h-4 mt-0.5 text-red-600 shrink-0"></i>Bairros com o mesmo nome em outras cidades levavam a pontos errados</li>
-                        </ul>
-                    </article>
-                    <article class="card motion-reveal stagger-2 rounded-2xl p-7 border-l-4 border-l-emerald-500">
-                        <div class="flex items-center gap-3 mb-4">
-                            <div class="w-11 h-11 rounded-xl bg-emerald-600 shadow-md shadow-emerald-600/25 flex items-center justify-center"><i data-lucide="shield-check" class="w-5 h-5 text-white"></i></div>
-                            <h3 class="text-xl font-bold font-display text-stone-900 dark:text-white">A solução: fontes em camadas</h3>
-                        </div>
-                        <p class="text-sm text-stone-600 dark:text-stone-300 leading-relaxed mb-4">A busca vai da fonte mais precisa para a mais aproximada e <strong class="text-stone-900 dark:text-white">só aceita uma resposta quando ela faz sentido</strong>. O mesmo código atende o site e a atendente virtual, então o cliente paga o mesmo frete nos dois canais.</p>
-                        <ul class="space-y-2 text-sm text-stone-600 dark:text-stone-300">
-                            <li class="flex gap-2"><i data-lucide="check" class="w-4 h-4 mt-0.5 text-emerald-600 shrink-0"></i>Se um serviço não responde, a próxima fonte assume</li>
-                            <li class="flex gap-2"><i data-lucide="check" class="w-4 h-4 mt-0.5 text-emerald-600 shrink-0"></i>A rua escrita pelo cliente vale mais que um CEP que aponta para outra rua</li>
-                            <li class="flex gap-2"><i data-lucide="check" class="w-4 h-4 mt-0.5 text-emerald-600 shrink-0"></i>Quando o CEP e a rua discordam em mais de 1 km, vale a rua e o frete sai como estimativa</li>
-                            <li class="flex gap-2"><i data-lucide="check" class="w-4 h-4 mt-0.5 text-emerald-600 shrink-0"></i>Pontos longe da loja são descartados</li>
-                        </ul>
-                    </article>
+                    <p class="text-stone-600 dark:text-stone-400 mt-3 text-sm max-w-xl mx-auto">O frete depende de achar o endereço no mapa, e os serviços de terceiros erram. A busca agora tem plano B, C e D.</p>
                 </div>
 
-                <h3 class="motion-reveal mt-12 mb-4 text-xs font-bold uppercase tracking-widest text-stone-500 dark:text-stone-400">A cadeia de fallback, em ordem</h3>
-                <ol class="grid sm:grid-cols-2 lg:grid-cols-5 gap-x-4 gap-y-6">
-                    <li class="ticket motion-reveal stagger-1"><div class="ticket-head ticket-head--brasa"><span class="ticket-num">#1</span><span class="ticket-tag"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i>Mapa premium</span></div><div class="ticket-body"><div class="font-bold text-stone-900 text-sm">Busca de alta precisão</div><p class="text-xs text-stone-600 mt-1">Aceita só resposta de endereço exato</p></div></li>
-                    <li class="ticket motion-reveal stagger-2"><div class="ticket-head ticket-head--goma"><span class="ticket-num">#2</span><span class="ticket-tag"><i data-lucide="mail" class="w-3.5 h-3.5"></i>CEP</span></div><div class="ticket-body"><div class="font-bold text-stone-900 text-sm">Confere rua e bairro</div><p class="text-xs text-stone-600 mt-1">Se a rua não é a do CEP, o CEP é ignorado</p></div></li>
-                    <li class="ticket motion-reveal stagger-3"><div class="ticket-head ticket-head--laranja"><span class="ticket-num">#3</span><span class="ticket-tag"><i data-lucide="route" class="w-3.5 h-3.5"></i>Rua</span></div><div class="ticket-body"><div class="font-bold text-stone-900 text-sm">Duas buscas ao mesmo tempo</div><p class="text-xs text-stone-600 mt-1">Repete com mais tempo antes de aceitar um palpite</p></div></li>
-                    <li class="ticket motion-reveal stagger-4"><div class="ticket-head ticket-head--pix"><span class="ticket-num">#4</span><span class="ticket-tag"><i data-lucide="files" class="w-3.5 h-3.5"></i>Outras fontes</span></div><div class="ticket-body"><div class="font-bold text-stone-900 text-sm">CEP por outro caminho</div><p class="text-xs text-stone-600 mt-1">Só vale se o CEP voltar idêntico</p></div></li>
-                    <li class="ticket motion-reveal stagger-5"><div class="ticket-head ticket-head--chapa"><span class="ticket-num">#5</span><span class="ticket-tag"><i data-lucide="map" class="w-3.5 h-3.5"></i>Bairro</span></div><div class="ticket-body"><div class="font-bold text-stone-900 text-sm">Último recurso</div><p class="text-xs text-stone-600 mt-1">Centro do bairro, sempre marcado como estimativa</p></div></li>
-                </ol>
+                <h3 class="motion-reveal mb-3 text-xs font-bold uppercase tracking-widest text-stone-500 dark:text-stone-400">O que dava errado</h3>
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-12">
+                    <div class="card motion-reveal rounded-xl px-4 py-3 flex items-center gap-3"><i data-lucide="wifi-off" class="w-5 h-5 text-red-600 dark:text-goma-400 shrink-0"></i><span class="text-sm font-semibold text-stone-800 dark:text-stone-100">Serviço fora do ar</span></div>
+                    <div class="card motion-reveal rounded-xl px-4 py-3 flex items-center gap-3"><i data-lucide="milestone" class="w-5 h-5 text-red-600 dark:text-goma-400 shrink-0"></i><span class="text-sm font-semibold text-stone-800 dark:text-stone-100">Rua com vários CEPs</span></div>
+                    <div class="card motion-reveal rounded-xl px-4 py-3 flex items-center gap-3"><i data-lucide="map-pin-off" class="w-5 h-5 text-red-600 dark:text-goma-400 shrink-0"></i><span class="text-sm font-semibold text-stone-800 dark:text-stone-100">CEP apontando longe</span></div>
+                    <div class="card motion-reveal rounded-xl px-4 py-3 flex items-center gap-3"><i data-lucide="copy" class="w-5 h-5 text-red-600 dark:text-goma-400 shrink-0"></i><span class="text-sm font-semibold text-stone-800 dark:text-stone-100">Bairros homônimos</span></div>
+                </div>
+
+                <h3 class="motion-reveal mb-3 text-xs font-bold uppercase tracking-widest text-stone-500 dark:text-stone-400">A cadeia de fallback <span class="normal-case tracking-normal font-medium">(simulação ilustrativa)</span></h3>
+                <div class="card motion-reveal rounded-3xl p-5 md:p-7">
+                    <ol class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+                    <li class="fb-node fb-node--a motion-reveal"><div class="fb-ico"><i data-lucide="map-pin" class="w-5 h-5"></i><span class="fb-state fb-state--x"><i data-lucide="x" class="w-3.5 h-3.5"></i></span></div><div class="font-bold text-sm text-stone-900 dark:text-white">Mapa de alta precisão</div><p class="text-xs text-stone-500 dark:text-stone-400 mt-0.5">Sem resposta exata</p></li>
+                    <li class="fb-node fb-node--b motion-reveal"><div class="fb-ico"><i data-lucide="mail" class="w-5 h-5"></i><span class="fb-state fb-state--x"><i data-lucide="x" class="w-3.5 h-3.5"></i></span></div><div class="font-bold text-sm text-stone-900 dark:text-white">Confere o CEP</div><p class="text-xs text-stone-500 dark:text-stone-400 mt-0.5">Serviço fora do ar</p></li>
+                    <li class="fb-node fb-node--c motion-reveal"><div class="fb-ico"><i data-lucide="route" class="w-5 h-5"></i><span class="fb-state fb-state--ok"><i data-lucide="check" class="w-3.5 h-3.5"></i></span></div><div class="font-bold text-sm text-stone-900 dark:text-white">Busca de rua</div><p class="text-xs text-stone-500 dark:text-stone-400 mt-0.5">Duas buscas ao mesmo tempo</p></li>
+                    <li class="fb-node fb-node--reserve motion-reveal"><div class="fb-ico"><i data-lucide="files" class="w-5 h-5"></i></div><div class="font-bold text-sm text-stone-900 dark:text-white">Outras fontes</div><p class="text-xs text-stone-500 dark:text-stone-400 mt-0.5">Reserva</p></li>
+                    <li class="fb-node fb-node--reserve motion-reveal"><div class="fb-ico"><i data-lucide="map" class="w-5 h-5"></i></div><div class="font-bold text-sm text-stone-900 dark:text-white">Centro do bairro</div><p class="text-xs text-stone-500 dark:text-stone-400 mt-0.5">Último recurso</p></li>
+                    </ol>
+                    <div class="mt-6 relative h-2 rounded-full bg-stone-200 dark:bg-stone-800 overflow-hidden" aria-hidden="true"><div class="fb-track"></div></div>
+                    <div class="fb-result mt-4 flex items-center justify-center gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-400" role="status"><i data-lucide="party-popper" class="w-4 h-4"></i> Endereço encontrado: o pedido segue e o frete é calculado</div>
+                </div>
 
                 <div class="grid md:grid-cols-2 gap-6 mt-8">
-                    <div class="card motion-reveal rounded-2xl p-6 flex gap-4 items-start border-l-4 border-l-amber-500">
-                        <div class="w-11 h-11 rounded-xl bg-amber-500 shadow-md flex items-center justify-center shrink-0"><i data-lucide="gauge" class="w-5 h-5 text-white"></i></div>
-                        <div>
-                            <h3 class="text-lg font-bold font-display text-stone-900 dark:text-white mb-1.5">Honestidade no frete</h3>
-                            <p class="text-sm text-stone-600 dark:text-stone-300 leading-relaxed">Cada resposta diz o quanto é precisa: endereço, rua, CEP ou bairro. Quando é só uma aproximação, o frete é avisado como estimativa e o cliente pode mandar a localização. Em vez de cobrar errado em silêncio, o sistema admite a incerteza.</p>
-                        </div>
+                    <div class="card motion-reveal rounded-2xl p-6">
+                        <h3 class="font-bold font-display text-stone-900 dark:text-white mb-3 flex items-center gap-2"><i data-lucide="git-compare" class="w-5 h-5 text-red-600 dark:text-goma-400"></i> CEP e rua discordam?</h3>
+                        <svg viewBox="0 0 320 170" class="w-full h-auto" role="img" aria-label="Dois pontos no mapa: o do CEP e o da rua, a mais de 1 km de distância um do outro">
+                            <rect x="0" y="0" width="320" height="170" rx="14" class="fill-stone-100 dark:fill-stone-800"/>
+                            <path d="M0 120 C70 90 120 150 190 110 S290 70 320 90" fill="none" class="stroke-stone-300 dark:stroke-stone-600" stroke-width="10" stroke-linecap="round"/>
+                            <path d="M60 0 C70 60 110 90 130 170" fill="none" class="stroke-stone-300 dark:stroke-stone-600" stroke-width="6" stroke-linecap="round"/>
+                            <line class="mp-line stroke-amber-500" x1="85" y1="75" x2="235" y2="105" stroke-width="2.5"/>
+                            <g class="mp-pin-cep"><circle cx="85" cy="75" r="9" fill="#f4c81c"/><circle cx="85" cy="75" r="4" fill="#1c1917"/><text x="85" y="55" text-anchor="middle" font-size="11" font-weight="700" class="fill-stone-700 dark:fill-stone-200">CEP</text></g>
+                            <circle class="mp-ring" cx="235" cy="105" r="10" fill="none" stroke="#059669" stroke-width="2"/>
+                            <circle cx="235" cy="105" r="9" fill="#059669"/><circle cx="235" cy="105" r="4" fill="#fff"/>
+                            <text x="235" y="132" text-anchor="middle" font-size="11" font-weight="700" class="fill-stone-700 dark:fill-stone-200">Rua + número</text>
+                        </svg>
+                        <p class="mp-badge mt-3 inline-flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full bg-emerald-600 text-white"><i data-lucide="check" class="w-3.5 h-3.5"></i> Mais de 1 km: vale a rua, frete como estimativa</p>
                     </div>
-                    <div class="card motion-reveal rounded-2xl p-6 flex gap-4 items-start border-l-4 border-l-emerald-500">
-                        <div class="w-11 h-11 rounded-xl bg-emerald-600 shadow-md shadow-emerald-600/25 flex items-center justify-center shrink-0"><i data-lucide="route" class="w-5 h-5 text-white"></i></div>
-                        <div>
-                            <h3 class="text-lg font-bold font-display text-stone-900 dark:text-white mb-1.5">A distância também tem reserva</h3>
-                            <p class="text-sm text-stone-600 dark:text-stone-300 leading-relaxed">Depois do endereço, a rota de moto também é calculada com mais de um serviço. Se todos falharem, entra uma estimativa em linha reta com um fator de correção, para o pedido seguir. O servidor calcula e assina o frete, e entrega sem distância válida é recusada.</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="card motion-reveal rounded-2xl p-6 md:p-7 mt-6 flex flex-col md:flex-row gap-5 items-start border-l-4 border-l-red-500">
-                    <div class="w-11 h-11 rounded-xl bg-red-600 shadow-md shadow-red-600/25 flex items-center justify-center shrink-0"><i data-lucide="flask-conical" class="w-5 h-5 text-white"></i></div>
-                    <div>
-                        <h3 class="text-lg font-bold font-display text-stone-900 dark:text-white mb-1.5">Cada caso real virou teste</h3>
-                        <p class="text-sm text-stone-600 dark:text-stone-300 leading-relaxed">Os endereços que deram frete errado viraram testes automatizados. As falhas de serviços externos, quando acontecem no teste, aparecem como aviso em vez de travar a publicação, e distância errada continua reprovando. Os ajustes saíram em fins de outubro e novembro de 2026, e a regra que mais aprendi foi: confiar em uma fonte só é a falha mais cara.</p>
+                    <div class="grid gap-4 content-start">
+                        <div class="card card-hover motion-reveal group rounded-2xl p-5 flex gap-4 items-center"><div class="w-11 h-11 rounded-xl bg-amber-500 flex items-center justify-center shrink-0"><i data-lucide="gauge" class="w-5 h-5 text-white icon-bounce"></i></div><div><div class="font-bold font-display text-stone-900 dark:text-white">Frete honesto</div><p class="text-sm text-stone-600 dark:text-stone-300">Aproximado? Avisamos que é estimativa.</p></div></div>
+                        <div class="card card-hover motion-reveal group rounded-2xl p-5 flex gap-4 items-center"><div class="w-11 h-11 rounded-xl bg-emerald-600 flex items-center justify-center shrink-0"><i data-lucide="route" class="w-5 h-5 text-white icon-bounce"></i></div><div><div class="font-bold font-display text-stone-900 dark:text-white">Rota também tem reserva</div><p class="text-sm text-stone-600 dark:text-stone-300">Sem serviço de rota, entra uma estimativa em linha reta.</p></div></div>
+                        <div class="card card-hover motion-reveal group rounded-2xl p-5 flex gap-4 items-center"><div class="w-11 h-11 rounded-xl bg-red-600 flex items-center justify-center shrink-0"><i data-lucide="flask-conical" class="w-5 h-5 text-white icon-bounce"></i></div><div><div class="font-bold font-display text-stone-900 dark:text-white">Caso real vira teste</div><p class="text-sm text-stone-600 dark:text-stone-300">Cada endereço que errou virou teste automatizado.</p></div></div>
                     </div>
                 </div>
             </div>
