@@ -17,7 +17,7 @@ O README do perfil já está publicado e é mantido no repositório [`SandyMarqu
 | Campo | Valor sugerido |
 | :--- | :--- |
 | **Name** | `Talyson Marques` |
-| **Bio** (máx. 160) | `Automação de processos com Python e IA generativa (RAG, LLMs) · Analista na Accenture · Tecnólogo em Redes (SENAC-SP)` |
+| **Bio** (máx. 160) | `Projetos próprios de automação com Python e IA (RAG, LLMs) · Analista Administrativo na Accenture · Tecnólogo em Redes (SENAC-SP)` |
 | **URL** | `https://sandymarques.github.io/talyson-projects/` |
 | **Social accounts** | `https://www.linkedin.com/in/talysonmarques/` |
 | **Company** | `Accenture Brasil` |
