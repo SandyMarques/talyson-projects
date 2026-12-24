@@ -197,6 +197,50 @@
             opacity: 0.7;
         }
 
+        /* Page Transition Overlay / Wipe (R1 + R5) — z-index 140 (D2) */
+        #page-transition {
+            position: fixed;
+            inset: 0;
+            z-index: 140;
+            background: #1e3a5f;
+            transform: translateY(-100%);
+            transition: transform var(--dur-standard) var(--ease-snappy);
+            will-change: transform;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        .dark #page-transition {
+            background: #101e33;
+        }
+        #page-transition.is-covered {
+            transform: translateY(0);
+        }
+        /* O overlay NUNCA captura cliques (F1): mesmo com JS quebrado a página segue interativa.
+           Sem JS, o <noscript> no <head> aplica display:none. */
+        #page-transition .page-transition__bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 3px;
+            width: 100%;
+            background: linear-gradient(90deg, #274e78, #5b84b5, #8fadcf, #dce6f1);
+            transform: scaleX(0);
+            transform-origin: 0 50%;
+            opacity: 0;
+            transition: transform 420ms var(--ease-snappy), opacity var(--dur-quick) var(--ease-snappy);
+        }
+        /* Estados com uso real (R5): cada um mantém a barra visível de forma independente */
+        #page-transition.is-covered .page-transition__bar,
+        #page-transition.is-loading .page-transition__bar,
+        #page-transition.is-leaving .page-transition__bar {
+            opacity: 1;
+        }
+
+        /* Enquanto o overlay cobre a página, as entradas esperam; tocam quando ele sobe */
+        #page-transition.is-covered ~ main :is(.rv-in, .animate-card-enter, .svg-draw, .svg-flow, .svg-check-pop) {
+            animation-play-state: paused;
+        }
+
         /* Transições entre lista e artigo: saída curta, entrada suave */
         @keyframes viewEnter {
             from { opacity: 0; transform: translateY(10px); }
@@ -391,6 +435,7 @@
             font-size: 0.85em;
         }
         .markdown-content :not(pre) > code {
+            overflow-wrap: break-word; /* nomes de arquivo longos quebram a linha no celular */
             background: #f1f5f9;
             color: #1e3a5f;
             padding: 0.15rem 0.4rem;
@@ -829,6 +874,27 @@
             to { stroke-dashoffset: 0; }
         }
 
+        /* Conectores tracejados: os traços avançam uma vez, no sentido do fluxo */
+        .svg-flow { animation: svgFlow 1200ms var(--ease-premium) 200ms both; }
+        @keyframes svgFlow {
+            from { stroke-dashoffset: 40; }
+            to { stroke-dashoffset: 0; }
+        }
+
+        /* ---------- Entrada ao rolar no texto dos artigos ----------
+           .rv-wait (oculto) só é aplicado por initReveals(); sem JS ou sem
+           IntersectionObserver nada fica escondido. .rv-in sai ao fim da animação,
+           então não sobra transform nem atraso para o hover. */
+        .rv-wait, .rv-in { transition: none; }
+        .rv-wait { opacity: 0; transform: translateY(16px); }
+        .rv-wait.table-scroll + .table-hint { opacity: 0; }
+        .rv-wait :is(.svg-draw, .svg-flow, .svg-check-pop) { animation-play-state: paused; }
+        .rv-in { animation: rvIn 450ms var(--ease-premium) var(--rv-d, 0ms) both; }
+        @keyframes rvIn {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: none; }
+        }
+
         /* ---------- Tema Tapioca Delegusty ----------
            Ligado em <html> pelo route() só enquanto o artigo da tapiocaria está aberto.
            Paleta tirada das telas do próprio sistema: vermelho do cardápio, amarelo da
@@ -995,14 +1061,41 @@
                 transition-duration: 0.01ms !important;
                 scroll-behavior: auto !important;
             }
-            .ambient-glow-1, .ambient-glow-2, .animate-card-enter, .view-enter, .svg-check-pop, .svg-draw {
+            .ambient-glow-1, .ambient-glow-2, .animate-card-enter, .view-enter, .svg-check-pop, .svg-draw, .svg-flow, .rv-in {
                 animation: none !important;
             }
+            .rv-wait { opacity: 1 !important; transform: none !important; }
+            #page-transition { display: none !important; }
             #reading-progress { display: none !important; }
         }
+
+        /* Impressão: tudo visível, mesmo o que ainda não foi rolado */
+        @media print {
+            #page-transition, #reading-progress { display: none !important; }
+            .rv-wait, .rv-in, .view-enter, .animate-card-enter,
+            .story-armed :is(.story-reveal, .persona-card, .persona-lines, .persona-order, .risk-then) {
+                animation: none !important;
+                transition: none !important;
+                opacity: 1 !important;
+                transform: none !important;
+                clip-path: none !important;
+            }
+        }
     </style>
+
+    <!-- Sem JS o overlay de transição não deve existir visualmente -->
+    <noscript>
+        <style type="text/css">
+            #page-transition { display: none !important; }
+        </style>
+    </noscript>
 </head>
 <body class="bg-slate-100 text-slate-800 dark:bg-slate-900 dark:text-slate-200 antialiased selection:bg-navy-200 selection:text-navy-900 min-h-screen flex flex-col relative overflow-x-hidden">
+    <!-- Overlay de transição entre páginas (precisa vir antes de <main>) -->
+    <div id="page-transition" class="is-covered" aria-hidden="true">
+        <div class="page-transition__bar" role="presentation"></div>
+    </div>
+
     <a href="#conteudo" class="skip-link" data-skip-link>Pular para o conteúdo</a>
 
     <!-- Barra de progresso de leitura (só aparece no modo artigo) -->
@@ -1188,7 +1281,7 @@
             return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
         }
 
-        // --- ILUSTRAÇÕES SVG (decorativas e estáticas: movimento infinito ao lado do texto distrai a leitura) ---
+        // --- ILUSTRAÇÕES SVG (decorativas; animam uma única vez: movimento infinito ao lado do texto distrai a leitura) ---
         const SVG_ILLUSTRATIONS = {
             pythonSpreadsheet: `
                 <svg viewBox="0 0 600 240" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full max-w-lg h-auto" aria-hidden="true" focusable="false">
@@ -1200,12 +1293,12 @@
                     <rect x="25" y="140" width="80" height="16" rx="4" fill="#fde68a" class="dark:fill-[#78350f]"/>
                     <text x="100" y="190" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-size="13" font-weight="700" fill="#64748b" class="dark:fill-[#94a3b8]">Planilha bruta</text>
 
-                    <path d="M205 120 H250" stroke="#386293" stroke-width="3" stroke-dasharray="6 4"/>
+                    <path d="M205 120 H250" stroke="#386293" stroke-width="3" stroke-dasharray="6 4" class="svg-flow"/>
                     <circle cx="300" cy="120" r="42" fill="#1e3a5f" stroke="#5b84b5" stroke-width="3"/>
                     <text x="300" y="128" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="22" font-weight="700" fill="#bfdbfe">.py</text>
                     <text x="300" y="190" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-size="13" font-weight="700" fill="#274e78" class="dark:fill-[#93c5fd]">Script Python</text>
 
-                    <path d="M350 120 H395" stroke="#386293" stroke-width="3" stroke-dasharray="6 4"/>
+                    <path d="M350 120 H395" stroke="#386293" stroke-width="3" stroke-dasharray="6 4" class="svg-flow"/>
 
                     <rect x="410" y="20" width="180" height="200" rx="16" fill="#f8fafc" stroke="#10b981" stroke-width="2" class="dark:fill-[#1e293b]"/>
                     <rect x="425" y="35" width="70" height="12" rx="4" fill="#10b981" opacity="0.3"/>
@@ -1223,19 +1316,19 @@
                     <path d="M35 55 H105 M35 75 H115 M35 95 H85 M35 115 H120 M35 135 H95" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
                     <text x="80" y="175" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-size="13" font-weight="700" fill="#64748b" class="dark:fill-[#94a3b8]">Documentos</text>
 
-                    <path d="M150 115 H210" stroke="#3b82f6" stroke-width="3" stroke-dasharray="6 4"/>
+                    <path d="M150 115 H210" stroke="#3b82f6" stroke-width="3" stroke-dasharray="6 4" class="svg-flow"/>
 
                     <rect x="220" y="45" width="160" height="140" rx="16" fill="#1e3a5f" stroke="#3b82f6" stroke-width="2"/>
-                    <circle cx="260" cy="85" r="5" fill="#60a5fa"/>
-                    <circle cx="330" cy="95" r="5" fill="#34d399"/>
-                    <circle cx="280" cy="135" r="5" fill="#f43f5e"/>
-                    <circle cx="340" cy="145" r="5" fill="#fbbf24"/>
+                    <circle cx="260" cy="85" r="5" fill="#60a5fa" class="svg-check-pop" style="animation-delay: 450ms"/>
+                    <circle cx="330" cy="95" r="5" fill="#34d399" class="svg-check-pop" style="animation-delay: 540ms"/>
+                    <circle cx="280" cy="135" r="5" fill="#f43f5e" class="svg-check-pop" style="animation-delay: 630ms"/>
+                    <circle cx="340" cy="145" r="5" fill="#fbbf24" class="svg-check-pop" style="animation-delay: 720ms"/>
                     <line x1="260" y1="85" x2="330" y2="95" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="2 2"/>
                     <line x1="260" y1="85" x2="280" y2="135" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="2 2"/>
                     <line x1="330" y1="95" x2="340" y2="145" stroke="#34d399" stroke-width="1.5" stroke-dasharray="2 2"/>
                     <text x="300" y="172" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-size="13" font-weight="700" fill="#bfdbfe">Busca por significado</text>
 
-                    <path d="M390 115 H440" stroke="#3b82f6" stroke-width="3" stroke-dasharray="6 4"/>
+                    <path d="M390 115 H440" stroke="#3b82f6" stroke-width="3" stroke-dasharray="6 4" class="svg-flow"/>
 
                     <rect x="450" y="35" width="130" height="160" rx="14" fill="#f8fafc" stroke="#10b981" stroke-width="2" class="dark:fill-[#1e293b]"/>
                     <rect x="465" y="50" width="100" height="40" rx="8" fill="#10b981" opacity="0.15"/>
@@ -1249,9 +1342,9 @@
                 <svg viewBox="0 0 600 240" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full max-w-lg h-auto" aria-hidden="true" focusable="false">
                     <rect x="20" y="30" width="160" height="170" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2" class="dark:fill-[#1e293b] dark:stroke-[#334155]"/>
                     <path d="M35 50 H65 L75 60 H145 V85 H35 Z" fill="#386293" opacity="0.2"/>
-                    <path d="M40 75 H120" stroke="#386293" stroke-width="2" stroke-linecap="round"/>
-                    <path d="M40 100 H135" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>
-                    <path d="M40 120 H110" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M40 75 H120" stroke="#386293" stroke-width="2" stroke-linecap="round" pathLength="1" class="svg-draw" style="animation-delay: 200ms"/>
+                    <path d="M40 100 H135" stroke="#64748b" stroke-width="2" stroke-linecap="round" pathLength="1" class="svg-draw" style="animation-delay: 290ms"/>
+                    <path d="M40 120 H110" stroke="#64748b" stroke-width="2" stroke-linecap="round" pathLength="1" class="svg-draw" style="animation-delay: 380ms"/>
                     <text x="100" y="178" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-size="13" font-weight="700" fill="#475569" class="dark:fill-[#94a3b8]">Pastas com padrão</text>
 
                     <rect x="220" y="30" width="160" height="170" rx="14" fill="#f8fafc" stroke="#386293" stroke-width="2" class="dark:fill-[#1e293b] dark:stroke-[#5b84b5]"/>
@@ -1267,10 +1360,10 @@
 
                     <rect x="420" y="30" width="160" height="170" rx="14" fill="#f8fafc" stroke="#10b981" stroke-width="2" class="dark:fill-[#1e293b] dark:stroke-[#10b981]"/>
                     <rect x="440" y="55" width="16" height="16" rx="4" fill="#10b981"/>
-                    <path d="M443 63 L447 67 L453 59" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M443 63 L447 67 L453 59" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-check-pop" style="animation-delay: 700ms"/>
                     <rect x="465" y="59" width="90" height="8" rx="4" fill="#94a3b8"/>
                     <rect x="440" y="85" width="16" height="16" rx="4" fill="#10b981"/>
-                    <path d="M443 93 L447 97 L453 89" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M443 93 L447 97 L453 89" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-check-pop" style="animation-delay: 820ms"/>
                     <rect x="465" y="89" width="75" height="8" rx="4" fill="#94a3b8"/>
                     <rect x="440" y="115" width="16" height="16" rx="4" fill="none" stroke="#10b981" stroke-width="2"/>
                     <rect x="465" y="119" width="85" height="8" rx="4" fill="#94a3b8"/>
@@ -1615,6 +1708,71 @@
             container.querySelectorAll('[data-story-timeline]').forEach(root => storyTeardown.push(initTimeline(root)));
         }
 
+
+        // --- ENTRADA AO ROLAR (texto comum dos artigos) ---
+        // Os blocos story têm animação própria e ficam de fora.
+        let revealTeardown = null;
+
+        function teardownReveals() {
+            if (revealTeardown) revealTeardown();
+            revealTeardown = null;
+        }
+
+        function showReveal(el, delay) {
+            el.classList.remove('rv-wait');
+            if (delay === undefined) return; // aparece direto, sem animação
+            el.style.setProperty('--rv-d', `${delay}ms`);
+            el.classList.add('rv-in');
+        }
+
+        function clearReveal(el) {
+            el.classList.remove('rv-wait', 'rv-in');
+            el.style.removeProperty('--rv-d');
+        }
+
+        function initReveals(isFirstRender) {
+            teardownReveals();
+            if (!('IntersectionObserver' in window) || prefersReducedMotion()) return;
+
+            const byId = id => document.getElementById(id);
+            const targets = [];
+            // Ao vir da lista, .view-enter já anima o topo; no link direto ele entra em sequência
+            if (isFirstRender) targets.push(byId('article-meta'), byId('article-title'), byId('article-lead'));
+            targets.push(byId('article-banner'));
+            if (!byId('article-toc').classList.contains('hidden')) targets.push(byId('article-toc'));
+            Array.from(byId('article-body').children).forEach(el => {
+                if (el.matches('.story-block, .table-hint')) return;
+                if (el.matches('ul, ol')) targets.push(...el.children); // item a item, sem animar a lista em dobro
+                else targets.push(el);
+            });
+            targets.push(byId('article-tags-row'), byId('article-author'), byId('more-title'),
+                ...byId('more-articles').children, byId('more-articles').nextElementSibling);
+
+            let firstBatch = true;
+            // A margem superior enorme faz contar também o que ficou acima da tela (salto pelo
+            // sumário, tecla End). threshold 0: blocos mais altos que a tela também disparam.
+            const io = new IntersectionObserver(entries => {
+                let order = 0;
+                entries.forEach(entry => {
+                    if (!entry.isIntersecting) return;
+                    io.unobserve(entry.target);
+                    if (!entry.target.classList.contains('rv-wait')) return;
+                    const passed = entry.boundingClientRect.bottom < 0;
+                    if (passed || (firstBatch && !isFirstRender)) showReveal(entry.target);
+                    else showReveal(entry.target, Math.min(order++ * 50, 300) + (firstBatch ? 80 : 0));
+                });
+                firstBatch = false;
+            }, { threshold: 0, rootMargin: '100000px 0px -40px 0px' });
+
+            targets.forEach(el => {
+                el.classList.add('rv-wait');
+                io.observe(el);
+            });
+            revealTeardown = () => {
+                io.disconnect();
+                targets.forEach(clearReveal);
+            };
+        }
 
         // --- ARTIGOS EM MARKDOWN ---
         // Regras editoriais: nada de métricas inventadas ou histórias apresentadas como reais.
@@ -2344,6 +2502,15 @@ Todas as telas estão no [estudo de caso completo](caso-tapioca-delegusty.html).
             shareBtn.innerHTML = '<i data-lucide="link" class="w-3.5 h-3.5"></i> <span>Copiar link</span>';
         }
 
+        articleView.addEventListener('animationend', event => {
+            if (event.animationName === 'rvIn') clearReveal(event.target);
+        });
+        // Foco pelo teclado num bloco ainda oculto (faixa inferior da tela)
+        articleView.addEventListener('focusin', event => {
+            const waiting = event.target.closest('.rv-wait');
+            if (waiting) showReveal(waiting, 0);
+        });
+
         // --- NAVEGAÇÃO (o hash da URL é a única fonte de verdade) ---
         // blog.html            → lista de artigos
         // blog.html#<id>       → artigo
@@ -2407,9 +2574,11 @@ Todas as telas estão no [estudo de caso completo](caso-tapioca-delegusty.html).
                     articleView.classList.remove('hidden');
                     document.title = `${post.title} | Mini Blog — Talyson Marques`;
                     scrollToInstant(0);
+                    initReveals(isFirstRender);
                 } else {
                     articleView.classList.add('hidden');
                     teardownStory();
+                    teardownReveals();
                     feedView.classList.remove('hidden');
                     document.title = FEED_TITLE;
                     scrollToInstant(isFirstRender ? 0 : feedScrollY);
@@ -2434,6 +2603,7 @@ Todas as telas estão no [estudo de caso completo](caso-tapioca-delegusty.html).
             if (tocLink) {
                 event.preventDefault();
                 const section = document.getElementById(tocLink.getAttribute('data-toc-target'));
+                if (section) clearReveal(section); // o deslocamento da entrada desviaria a rolagem
                 if (section) section.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
                 return;
             }
@@ -2495,6 +2665,161 @@ Todas as telas estão no [estudo de caso completo](caso-tapioca-delegusty.html).
         renderFeed();
         refreshThemeIcons();
         route(false);
+    </script>
+
+    <!-- Transição entre páginas (mesmo comportamento do index.html). Vem depois do script
+         acima: cliques que ele já tratou chegam aqui com defaultPrevented. -->
+    <script>
+        (function () {
+            'use strict';
+
+            var overlay = document.getElementById('page-transition');
+            var overlayBar = overlay ? overlay.querySelector('.page-transition__bar') : null;
+            var reducedMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+
+            function prefersReducedMotion() {
+                return !!(reducedMotionQuery && reducedMotionQuery.matches);
+            }
+
+            var entrySettled = false;
+            var leaving = false;
+            var entrySafetyTimer = null;
+
+            /* ---------- overlay de transição de páginas ---------- */
+            function setTransitionBar(scale) {
+                if (overlayBar) overlayBar.style.transform = 'scaleX(' + scale + ')';
+            }
+
+            function resetTransitionOverlay() {
+                if (!overlay) return;
+                overlay.classList.remove('is-leaving');
+                overlay.classList.remove('is-loading');
+                overlay.classList.remove('is-covered');
+                setTransitionBar(0);
+            }
+
+            function finishEntry() {
+                if (entrySettled || !overlay) return;
+                entrySettled = true;
+                if (entrySafetyTimer) { window.clearTimeout(entrySafetyTimer); entrySafetyTimer = null; }
+                setTransitionBar(1);
+                // Dois rAF garantem um frame com a barra completa antes de revelar a página
+                window.requestAnimationFrame(function () {
+                    window.requestAnimationFrame(function () {
+                        // se um startLeave começou nesse meio-tempo, não revelar/zerar a barra
+                        if (leaving) return;
+                        overlay.classList.remove('is-loading');
+                        overlay.classList.remove('is-covered');
+                        window.setTimeout(function () {
+                            if (!leaving) setTransitionBar(0); // não zerar a barra de um leave em curso
+                        }, 320);
+                    });
+                });
+            }
+
+            if (overlay) {
+                if (document.readyState === 'loading') {
+                    document.addEventListener('DOMContentLoaded', function () {
+                        if (!entrySettled) {
+                            overlay.classList.add('is-loading');
+                            setTransitionBar(0.55); // progresso real: DOM pronto
+                        }
+                    }, { once: true });
+                    window.addEventListener('load', finishEntry, { once: true });
+                } else {
+                    finishEntry();
+                }
+                // rede de segurança — nunca deixar o overlay preso
+                entrySafetyTimer = window.setTimeout(finishEntry, 1200);
+            }
+
+            // voltar do bfcache deve reabrir a página em estado ocioso
+            window.addEventListener('pageshow', function (ev) {
+                if (ev.persisted) {
+                    leaving = false;
+                    entrySettled = true;
+                    resetTransitionOverlay();
+                }
+            });
+
+            // rede de segurança extra — ao voltar a ficar visível, se ainda estiver
+            // em "leaving" (navegação que não ocorreu), libera o overlay.
+            document.addEventListener('visibilitychange', function () {
+                if (document.visibilityState === 'visible' && leaving) {
+                    leaving = false;
+                    resetTransitionOverlay();
+                }
+            });
+
+            function isSameOrigin(url) {
+                // Em file:// o origin é a string "null" nas duas pontas (teste local)
+                return url.origin === window.location.origin;
+            }
+
+            function shouldIntercept(link, ev) {
+                if (!link) return false;
+                var raw = link.getAttribute('href');
+                if (!raw) return false;
+                if (link.hasAttribute('download')) return false;
+                if (link.hasAttribute('data-no-transition')) return false;
+                var target = link.getAttribute('target');
+                if (target && target !== '_self') return false;
+                if (ev && (ev.defaultPrevented || ev.button !== 0 ||
+                           ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey)) return false;
+
+                var url;
+                try { url = new URL(link.href, window.location.href); } catch (e) { return false; }
+                if (url.protocol !== 'http:' && url.protocol !== 'https:' && url.protocol !== 'file:') return false;
+                if (!/\.html?$/i.test(url.pathname)) return false;
+                if (!isSameOrigin(url)) return false;
+
+                var here = window.location;
+                var sameDocument = url.pathname === here.pathname && url.search === here.search;
+                if (sameDocument) return false; // âncora intra-documento / reload do mesmo arquivo
+
+                return true;
+            }
+
+            function startLeave(href) {
+                if (!overlay || leaving) return;
+                leaving = true;
+                entrySettled = true;
+                overlay.classList.add('is-leaving');
+                overlay.classList.add('is-covered');
+                setTransitionBar(0.9); // visível durante a navegação real
+                var delay = prefersReducedMotion() ? 0 : 320;
+                window.setTimeout(function () {
+                    window.location.href = href;
+                }, delay);
+                // se a navegação não ocorrer, libera o overlay.
+                // Não depende de visibilityState: se a aba estiver oculta no instante do
+                // timer, o reset ainda acontece (a página nova substitui este documento
+                // quando a navegação realmente ocorre, então zerar aqui é inofensivo).
+                window.setTimeout(function () {
+                    if (!leaving) return;
+                    leaving = false;
+                    resetTransitionOverlay();
+                }, 1600);
+            }
+
+            document.addEventListener('click', function (ev) {
+                if (!overlay || leaving) return;
+                if (ev.defaultPrevented) return;
+                if (ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+                var link = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
+                if (!shouldIntercept(link, ev)) return;
+                if (prefersReducedMotion()) return; // R8/D10: navegação normal, sem wipe
+                ev.preventDefault();
+                startLeave(link.href);
+            });
+
+            // Preferência alterada com a página aberta
+            if (reducedMotionQuery && reducedMotionQuery.addEventListener) {
+                reducedMotionQuery.addEventListener('change', function (ev) {
+                    if (ev.matches) resetTransitionOverlay();
+                });
+            }
+        })();
     </script>
 </body>
 </html>

@@ -166,6 +166,76 @@
             animation: projectViewEnter var(--dur-standard) var(--ease-snappy) both;
         }
 
+        /* Reveal ao rolar: as classes são postas e retiradas só pelo JS. Sem JS nada é ocultado;
+           ao terminar, o elemento volta ao estado natural (nada vaza para o hover). */
+        @keyframes projectReveal {
+            from { opacity: 0; transform: translateY(18px); }
+        }
+        @keyframes projectPhaseTrace {
+            0% { transform: scaleX(0); opacity: 1; }
+            60% { transform: scaleX(1); opacity: 1; }
+            100% { transform: scaleX(1); opacity: 0; }
+        }
+        .reveal-armed {
+            opacity: 0;
+            transform: translateY(18px);
+            will-change: opacity, transform;
+        }
+        .reveal-in {
+            animation: projectReveal var(--dur-slow) var(--ease-snappy) var(--reveal-delay, 0ms) backwards;
+        }
+        /* Camada secundária: um traço percorre as fases do roadmap, na ordem */
+        .reveal-in[data-reveal="phase"] { position: relative; }
+        .reveal-in[data-reveal="phase"]::after {
+            content: "";
+            position: absolute;
+            left: 8px;
+            right: 8px;
+            top: -1px;
+            height: 2px;
+            background: #5b84b5;
+            transform-origin: 0 50%;
+            pointer-events: none;
+            animation: projectPhaseTrace 700ms var(--ease-snappy) calc(var(--reveal-delay, 0ms) + 200ms) both;
+        }
+
+        /* Overlay de transição entre páginas (mesmo padrão de index.html) */
+        #page-transition {
+            position: fixed;
+            inset: 0;
+            z-index: 140;
+            background: #1e3a5f;
+            transform: translateY(-100%);
+            transition: transform var(--dur-standard) var(--ease-snappy);
+            will-change: transform;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        .dark #page-transition { background: #101e33; }
+        #page-transition.is-covered { transform: translateY(0); }
+        #page-transition .page-transition__bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 3px;
+            width: 100%;
+            background: linear-gradient(90deg, #274e78, #5b84b5, #8fadcf, #dce6f1);
+            transform: scaleX(0);
+            transform-origin: 0 50%;
+            opacity: 0;
+            transition: transform 420ms var(--ease-snappy), opacity var(--dur-quick) var(--ease-snappy);
+        }
+        #page-transition.is-covered .page-transition__bar { opacity: 1; }
+
+        @media print {
+            #page-transition { display: none !important; }
+            .reveal-armed, .reveal-in {
+                opacity: 1 !important;
+                transform: none !important;
+                animation: none !important;
+            }
+        }
+
         /* Camada de Movimento Ambiente: Orbes Flutuantes Suaves */
         @keyframes floatAmbient1 {
             0%, 100% { transform: translate(0, 0) scale(1); }
@@ -215,10 +285,29 @@
             .ambient-glow-1, .ambient-glow-2, .pulse-dot, .animate-project-enter {
                 animation: none !important;
             }
+            #page-transition { display: none !important; }
+            .reveal-armed, .reveal-in, .reveal-in::after {
+                opacity: 1 !important;
+                transform: none !important;
+                animation: none !important;
+            }
+            .reveal-in::after { display: none !important; }
         }
     </style>
+
+    <!-- Sem JS, o overlay de transição não deve existir visualmente -->
+    <noscript>
+        <style type="text/css">
+            #page-transition { display: none !important; }
+        </style>
+    </noscript>
 </head>
 <body class="bg-slate-100 text-slate-800 dark:bg-slate-900 dark:text-slate-200 antialiased selection:bg-navy-200 selection:text-navy-900 min-h-screen flex flex-col justify-between relative overflow-x-hidden">
+    <!-- Overlay de transição entre páginas -->
+    <div id="page-transition" class="is-covered" aria-hidden="true">
+        <div class="page-transition__bar" role="presentation"></div>
+    </div>
+
     <a href="#project-container" class="skip-link">Pular para as especificações</a>
 
     <!-- Barra de Progresso de Leitura -->
@@ -312,7 +401,7 @@
                 <!-- 1. VALIDADOR DOCUMENTAL -->
                 <div id="project-validador-documental" role="tabpanel" aria-labelledby="tab-validador-documental" class="project-view space-y-6">
                     <div class="card rounded-2xl p-6 sm:p-8">
-                        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-navy-700 pb-5 mb-6">
+                        <div data-reveal class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-navy-700 pb-5 mb-6">
                             <div class="flex items-center gap-3">
                                 <div class="w-12 h-12 rounded-xl bg-navy-700 text-white flex items-center justify-center shrink-0">
                                     <i data-lucide="file-check" class="w-6 h-6"></i>
@@ -329,15 +418,15 @@
 
                         <!-- Grid de Destaques Rápidos -->
                         <div class="grid sm:grid-cols-3 gap-4 mb-8">
-                            <div class="p-4 rounded-xl bg-slate-50 dark:bg-navy-800/60 border border-slate-200 dark:border-navy-700">
+                            <div data-reveal class="p-4 rounded-xl bg-slate-50 dark:bg-navy-800/60 border border-slate-200 dark:border-navy-700">
                                 <span class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Problema que resolve</span>
                                 <p class="text-sm font-bold text-navy-800 dark:text-white mt-1">Conferência manual exaustiva de contratos, termos e notas fiscais.</p>
                             </div>
-                            <div class="p-4 rounded-xl bg-slate-50 dark:bg-navy-800/60 border border-slate-200 dark:border-navy-700">
+                            <div data-reveal class="p-4 rounded-xl bg-slate-50 dark:bg-navy-800/60 border border-slate-200 dark:border-navy-700">
                                 <span class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Conexão com Currículo</span>
                                 <p class="text-sm font-bold text-navy-800 dark:text-white mt-1">Análise técnica de documentos e estruturação de dados (Accenture).</p>
                             </div>
-                            <div class="p-4 rounded-xl bg-slate-50 dark:bg-navy-800/60 border border-slate-200 dark:border-navy-700">
+                            <div data-reveal class="p-4 rounded-xl bg-slate-50 dark:bg-navy-800/60 border border-slate-200 dark:border-navy-700">
                                 <span class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Stack Tecnológica</span>
                                 <p class="text-sm font-bold text-navy-800 dark:text-white mt-1">Python, FastAPI, Pydantic, PdfPlumber, DeepSeek / OpenAI API.</p>
                             </div>
@@ -345,7 +434,7 @@
 
                         <!-- Corpo do Projeto -->
                         <div class="space-y-6 text-slate-700 dark:text-slate-300 leading-relaxed text-sm sm:text-base">
-                            <div>
+                            <div data-reveal>
                                 <h3 class="text-lg font-bold text-navy-800 dark:text-white mb-2 flex items-center gap-2">
                                     <i data-lucide="target" class="w-5 h-5 text-navy-600 dark:text-navy-300"></i> Visão Geral & Problema de Negócio
                                 </h3>
@@ -357,7 +446,7 @@
                                 </p>
                             </div>
 
-                            <div class="p-5 rounded-xl bg-slate-50 dark:bg-navy-800/40 border border-slate-200 dark:border-navy-700">
+                            <div data-reveal class="p-5 rounded-xl bg-slate-50 dark:bg-navy-800/40 border border-slate-200 dark:border-navy-700">
                                 <h3 class="text-lg font-bold text-navy-800 dark:text-white mb-3 flex items-center gap-2">
                                     <i data-lucide="layers" class="w-5 h-5 text-navy-600 dark:text-navy-300"></i> Fluxo de Execução & Arquitetura
                                 </h3>
@@ -371,23 +460,23 @@
                             </div>
 
                             <div>
-                                <h3 class="text-lg font-bold text-navy-800 dark:text-white mb-3 flex items-center gap-2">
+                                <h3 data-reveal class="text-lg font-bold text-navy-800 dark:text-white mb-3 flex items-center gap-2">
                                     <i data-lucide="git-merge" class="w-5 h-5 text-navy-600 dark:text-navy-300"></i> Roadmap de Desenvolvimento
                                 </h3>
                                 <div class="grid sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
-                                    <div class="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800">
+                                    <div data-reveal="phase" class="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800">
                                         <span class="font-bold text-emerald-800 dark:text-emerald-300 block mb-1">Fase 1: Concluída</span>
                                         Modelagem de esquemas Pydantic e regras de validação para contratos e termos.
                                     </div>
-                                    <div class="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800">
+                                    <div data-reveal="phase" class="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800">
                                         <span class="font-bold text-amber-800 dark:text-amber-300 block mb-1">Fase 2: Em Andamento</span>
                                         Construção do pipeline de extração com OCR e integração com API de IA.
                                     </div>
-                                    <div class="p-3 rounded-lg bg-slate-100 dark:bg-navy-800 border border-slate-200 dark:border-navy-700">
+                                    <div data-reveal="phase" class="p-3 rounded-lg bg-slate-100 dark:bg-navy-800 border border-slate-200 dark:border-navy-700">
                                         <span class="font-bold text-slate-700 dark:text-slate-300 block mb-1">Fase 3: Planejada</span>
                                         Interface visual em Streamlit/FastAPI para upload e visualização do diff de pendências.
                                     </div>
-                                    <div class="p-3 rounded-lg bg-slate-100 dark:bg-navy-800 border border-slate-200 dark:border-navy-700">
+                                    <div data-reveal="phase" class="p-3 rounded-lg bg-slate-100 dark:bg-navy-800 border border-slate-200 dark:border-navy-700">
                                         <span class="font-bold text-slate-700 dark:text-slate-300 block mb-1">Fase 4: Final</span>
                                         Containerização Docker, testes automatizados e deploy público da documentação.
                                     </div>
@@ -400,7 +489,7 @@
                 <!-- 2. PAINEL OPERACIONAL -->
                 <div id="project-painel-operacional" role="tabpanel" aria-labelledby="tab-painel-operacional" class="project-view hidden space-y-6">
                     <div class="card rounded-2xl p-6 sm:p-8">
-                        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-navy-700 pb-5 mb-6">
+                        <div data-reveal class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-navy-700 pb-5 mb-6">
                             <div class="flex items-center gap-3">
                                 <div class="w-12 h-12 rounded-xl bg-navy-700 text-white flex items-center justify-center shrink-0">
                                     <i data-lucide="activity" class="w-6 h-6"></i>
@@ -416,22 +505,22 @@
                         </div>
 
                         <div class="grid sm:grid-cols-3 gap-4 mb-8">
-                            <div class="p-4 rounded-xl bg-slate-50 dark:bg-navy-800/60 border border-slate-200 dark:border-navy-700">
+                            <div data-reveal class="p-4 rounded-xl bg-slate-50 dark:bg-navy-800/60 border border-slate-200 dark:border-navy-700">
                                 <span class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Problema que resolve</span>
                                 <p class="text-sm font-bold text-navy-800 dark:text-white mt-1">Falta de visibilidade centralizada sobre a saúde de serviços e rotinas diárias.</p>
                             </div>
-                            <div class="p-4 rounded-xl bg-slate-50 dark:bg-navy-800/60 border border-slate-200 dark:border-navy-700">
+                            <div data-reveal class="p-4 rounded-xl bg-slate-50 dark:bg-navy-800/60 border border-slate-200 dark:border-navy-700">
                                 <span class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Conexão com Currículo</span>
                                 <p class="text-sm font-bold text-navy-800 dark:text-white mt-1">Diagnóstico e triagem de inconsistências sistêmicas e monitoramento.</p>
                             </div>
-                            <div class="p-4 rounded-xl bg-slate-50 dark:bg-navy-800/60 border border-slate-200 dark:border-navy-700">
+                            <div data-reveal class="p-4 rounded-xl bg-slate-50 dark:bg-navy-800/60 border border-slate-200 dark:border-navy-700">
                                 <span class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Stack Tecnológica</span>
                                 <p class="text-sm font-bold text-navy-800 dark:text-white mt-1">Python, FastAPI, Docker, Chart.js / Tailwind, SQLite.</p>
                             </div>
                         </div>
 
                         <div class="space-y-6 text-slate-700 dark:text-slate-300 leading-relaxed text-sm sm:text-base">
-                            <div>
+                            <div data-reveal>
                                 <h3 class="text-lg font-bold text-navy-800 dark:text-white mb-2 flex items-center gap-2">
                                     <i data-lucide="target" class="w-5 h-5 text-navy-600 dark:text-navy-300"></i> Visão Geral & Problema de Negócio
                                 </h3>
@@ -443,7 +532,7 @@
                                 </p>
                             </div>
 
-                            <div class="p-5 rounded-xl bg-slate-50 dark:bg-navy-800/40 border border-slate-200 dark:border-navy-700">
+                            <div data-reveal class="p-5 rounded-xl bg-slate-50 dark:bg-navy-800/40 border border-slate-200 dark:border-navy-700">
                                 <h3 class="text-lg font-bold text-navy-800 dark:text-white mb-3 flex items-center gap-2">
                                     <i data-lucide="layers" class="w-5 h-5 text-navy-600 dark:text-navy-300"></i> Funcionalidades Principais
                                 </h3>
@@ -461,7 +550,7 @@
                 <!-- 3. HELPDESK AI & SLA -->
                 <div id="project-helpdesk-sla" role="tabpanel" aria-labelledby="tab-helpdesk-sla" class="project-view hidden space-y-6">
                     <div class="card rounded-2xl p-6 sm:p-8">
-                        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-navy-700 pb-5 mb-6">
+                        <div data-reveal class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-navy-700 pb-5 mb-6">
                             <div class="flex items-center gap-3">
                                 <div class="w-12 h-12 rounded-xl bg-navy-700 text-white flex items-center justify-center shrink-0">
                                     <i data-lucide="ticket" class="w-6 h-6"></i>
@@ -477,22 +566,22 @@
                         </div>
 
                         <div class="grid sm:grid-cols-3 gap-4 mb-8">
-                            <div class="p-4 rounded-xl bg-slate-50 dark:bg-navy-800/60 border border-slate-200 dark:border-navy-700">
+                            <div data-reveal class="p-4 rounded-xl bg-slate-50 dark:bg-navy-800/60 border border-slate-200 dark:border-navy-700">
                                 <span class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Problema que resolve</span>
                                 <p class="text-sm font-bold text-navy-800 dark:text-white mt-1">Chamados acumulados sem triagem prévia e risco constante de estouro de SLA.</p>
                             </div>
-                            <div class="p-4 rounded-xl bg-slate-50 dark:bg-navy-800/60 border border-slate-200 dark:border-navy-700">
+                            <div data-reveal class="p-4 rounded-xl bg-slate-50 dark:bg-navy-800/60 border border-slate-200 dark:border-navy-700">
                                 <span class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Conexão com Currículo</span>
                                 <p class="text-sm font-bold text-navy-800 dark:text-white mt-1">Cumprimento rigoroso de métricas de SLA, triagem e qualidade (Accenture).</p>
                             </div>
-                            <div class="p-4 rounded-xl bg-slate-50 dark:bg-navy-800/60 border border-slate-200 dark:border-navy-700">
+                            <div data-reveal class="p-4 rounded-xl bg-slate-50 dark:bg-navy-800/60 border border-slate-200 dark:border-navy-700">
                                 <span class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Stack Tecnológica</span>
                                 <p class="text-sm font-bold text-navy-800 dark:text-white mt-1">Python, FastAPI, Supabase / PostgreSQL, LLM Categorizer, Tailwind.</p>
                             </div>
                         </div>
 
                         <div class="space-y-6 text-slate-700 dark:text-slate-300 leading-relaxed text-sm sm:text-base">
-                            <div>
+                            <div data-reveal>
                                 <h3 class="text-lg font-bold text-navy-800 dark:text-white mb-2 flex items-center gap-2">
                                     <i data-lucide="target" class="w-5 h-5 text-navy-600 dark:text-navy-300"></i> Visão Geral & Problema de Negócio
                                 </h3>
@@ -504,7 +593,7 @@
                                 </p>
                             </div>
 
-                            <div class="p-5 rounded-xl bg-slate-50 dark:bg-navy-800/40 border border-slate-200 dark:border-navy-700">
+                            <div data-reveal class="p-5 rounded-xl bg-slate-50 dark:bg-navy-800/40 border border-slate-200 dark:border-navy-700">
                                 <h3 class="text-lg font-bold text-navy-800 dark:text-white mb-3 flex items-center gap-2">
                                     <i data-lucide="cpu" class="w-5 h-5 text-navy-600 dark:text-navy-300"></i> Diferenciais de Engenharia
                                 </h3>
@@ -521,7 +610,7 @@
                 <!-- 4. BOT DE INFRAESTRUTURA E REDES -->
                 <div id="project-bot-infraestrutura" role="tabpanel" aria-labelledby="tab-bot-infraestrutura" class="project-view hidden space-y-6">
                     <div class="card rounded-2xl p-6 sm:p-8">
-                        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-navy-700 pb-5 mb-6">
+                        <div data-reveal class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-navy-700 pb-5 mb-6">
                             <div class="flex items-center gap-3">
                                 <div class="w-12 h-12 rounded-xl bg-navy-700 text-white flex items-center justify-center shrink-0">
                                     <i data-lucide="network" class="w-6 h-6"></i>
@@ -537,22 +626,22 @@
                         </div>
 
                         <div class="grid sm:grid-cols-3 gap-4 mb-8">
-                            <div class="p-4 rounded-xl bg-slate-50 dark:bg-navy-800/60 border border-slate-200 dark:border-navy-700">
+                            <div data-reveal class="p-4 rounded-xl bg-slate-50 dark:bg-navy-800/60 border border-slate-200 dark:border-navy-700">
                                 <span class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Problema que resolve</span>
                                 <p class="text-sm font-bold text-navy-800 dark:text-white mt-1">Interrupção de links, portas inoperantes e falha de certificados sem aviso.</p>
                             </div>
-                            <div class="p-4 rounded-xl bg-slate-50 dark:bg-navy-800/60 border border-slate-200 dark:border-navy-700">
+                            <div data-reveal class="p-4 rounded-xl bg-slate-50 dark:bg-navy-800/60 border border-slate-200 dark:border-navy-700">
                                 <span class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Conexão com Currículo</span>
                                 <p class="text-sm font-bold text-navy-800 dark:text-white mt-1">Graduação em Redes de Computadores (SENAC), Linux e contêineres Docker.</p>
                             </div>
-                            <div class="p-4 rounded-xl bg-slate-50 dark:bg-navy-800/60 border border-slate-200 dark:border-navy-700">
+                            <div data-reveal class="p-4 rounded-xl bg-slate-50 dark:bg-navy-800/60 border border-slate-200 dark:border-navy-700">
                                 <span class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Stack Tecnológica</span>
                                 <p class="text-sm font-bold text-navy-800 dark:text-white mt-1">Python, Docker, Bash/Linux, Socket/TCP, Discord/Telegram Webhooks.</p>
                             </div>
                         </div>
 
                         <div class="space-y-6 text-slate-700 dark:text-slate-300 leading-relaxed text-sm sm:text-base">
-                            <div>
+                            <div data-reveal>
                                 <h3 class="text-lg font-bold text-navy-800 dark:text-white mb-2 flex items-center gap-2">
                                     <i data-lucide="target" class="w-5 h-5 text-navy-600 dark:text-navy-300"></i> Visão Geral & Problema de Negócio
                                 </h3>
@@ -564,7 +653,7 @@
                                 </p>
                             </div>
 
-                            <div class="p-5 rounded-xl bg-slate-50 dark:bg-navy-800/40 border border-slate-200 dark:border-navy-700">
+                            <div data-reveal class="p-5 rounded-xl bg-slate-50 dark:bg-navy-800/40 border border-slate-200 dark:border-navy-700">
                                 <h3 class="text-lg font-bold text-navy-800 dark:text-white mb-3 flex items-center gap-2">
                                     <i data-lucide="shield-check" class="w-5 h-5 text-navy-600 dark:text-navy-300"></i> Destaques de Infraestrutura
                                 </h3>
@@ -581,7 +670,7 @@
                 <!-- 5. COMPLIANCE TRACKER -->
                 <div id="project-compliance-tracker" role="tabpanel" aria-labelledby="tab-compliance-tracker" class="project-view hidden space-y-6">
                     <div class="card rounded-2xl p-6 sm:p-8">
-                        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-navy-700 pb-5 mb-6">
+                        <div data-reveal class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-navy-700 pb-5 mb-6">
                             <div class="flex items-center gap-3">
                                 <div class="w-12 h-12 rounded-xl bg-navy-700 text-white flex items-center justify-center shrink-0">
                                     <i data-lucide="calendar-check" class="w-6 h-6"></i>
@@ -597,22 +686,22 @@
                         </div>
 
                         <div class="grid sm:grid-cols-3 gap-4 mb-8">
-                            <div class="p-4 rounded-xl bg-slate-50 dark:bg-navy-800/60 border border-slate-200 dark:border-navy-700">
+                            <div data-reveal class="p-4 rounded-xl bg-slate-50 dark:bg-navy-800/60 border border-slate-200 dark:border-navy-700">
                                 <span class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Problema que resolve</span>
                                 <p class="text-sm font-bold text-navy-800 dark:text-white mt-1">Perda de prazos contratuais, certidões negativas vencidas e multas operacionais.</p>
                             </div>
-                            <div class="p-4 rounded-xl bg-slate-50 dark:bg-navy-800/60 border border-slate-200 dark:border-navy-700">
+                            <div data-reveal class="p-4 rounded-xl bg-slate-50 dark:bg-navy-800/60 border border-slate-200 dark:border-navy-700">
                                 <span class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Conexão com Currículo</span>
                                 <p class="text-sm font-bold text-navy-800 dark:text-white mt-1">Gestão de prazos, organização documental e controles internos de escritório.</p>
                             </div>
-                            <div class="p-4 rounded-xl bg-slate-50 dark:bg-navy-800/60 border border-slate-200 dark:border-navy-700">
+                            <div data-reveal class="p-4 rounded-xl bg-slate-50 dark:bg-navy-800/60 border border-slate-200 dark:border-navy-700">
                                 <span class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Stack Tecnológica</span>
                                 <p class="text-sm font-bold text-navy-800 dark:text-white mt-1">Python (FastAPI), SQLite/PostgreSQL, APScheduler, Tailwind CSS.</p>
                             </div>
                         </div>
 
                         <div class="space-y-6 text-slate-700 dark:text-slate-300 leading-relaxed text-sm sm:text-base">
-                            <div>
+                            <div data-reveal>
                                 <h3 class="text-lg font-bold text-navy-800 dark:text-white mb-2 flex items-center gap-2">
                                     <i data-lucide="target" class="w-5 h-5 text-navy-600 dark:text-navy-300"></i> Visão Geral & Problema de Negócio
                                 </h3>
@@ -624,7 +713,7 @@
                                 </p>
                             </div>
 
-                            <div class="p-5 rounded-xl bg-slate-50 dark:bg-navy-800/40 border border-slate-200 dark:border-navy-700">
+                            <div data-reveal class="p-5 rounded-xl bg-slate-50 dark:bg-navy-800/40 border border-slate-200 dark:border-navy-700">
                                 <h3 class="text-lg font-bold text-navy-800 dark:text-white mb-3 flex items-center gap-2">
                                     <i data-lucide="check-circle-2" class="w-5 h-5 text-navy-600 dark:text-navy-300"></i> Pilares do Projeto
                                 </h3>
@@ -641,7 +730,7 @@
             </div>
 
             <!-- Navegação Sequencial entre Projetos & Compartilhamento -->
-            <div class="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 shadow-sm">
+            <div data-reveal class="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 shadow-sm">
                 <button id="prev-project-btn" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl card card-hover btn-motion text-xs font-semibold text-navy-800 dark:text-white transition-all">
                     <i data-lucide="arrow-left" class="w-4 h-4"></i> <span id="prev-project-label">Projeto Anterior</span>
                 </button>
@@ -654,7 +743,7 @@
             </div>
 
             <!-- Call to Action Box -->
-            <div class="mt-12 card rounded-2xl p-6 sm:p-8 bg-gradient-to-r from-navy-700 to-navy-800 text-white flex flex-col sm:flex-row items-center justify-between gap-6">
+            <div data-reveal class="mt-12 card rounded-2xl p-6 sm:p-8 bg-gradient-to-r from-navy-700 to-navy-800 text-white flex flex-col sm:flex-row items-center justify-between gap-6">
                 <div>
                     <h3 class="text-xl font-bold font-display mb-1">Quer acompanhar o progresso desses projetos?</h3>
                     <p class="text-sm text-navy-100 max-w-xl">
@@ -749,23 +838,128 @@
             'compliance-tracker': 'Gestor de Contratos'
         };
 
+        // --- Reveal ao rolar ---
+        const reduceMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+        const canReveal = 'IntersectionObserver' in window;
+        const REVEAL_STEP = 60;      // ms entre itens que entram juntos
+        const REVEAL_MAX_DELAY = 300; // teto do stagger
+        let currentProjectId = null;
+        let viewReveal = null;
+        let pageReveal = null;
+
+        function clearReveal(el) {
+            el.classList.remove('reveal-armed', 'reveal-in');
+            el.style.removeProperty('--reveal-delay');
+        }
+
+        // Na primeira carga, espera o overlay sair para o movimento não acontecer escondido
+        function whenPageRevealed(callback) {
+            const overlay = document.getElementById('page-transition');
+            if (!overlay || !overlay.classList.contains('is-covered')) callback();
+            else document.addEventListener('page:revealed', callback, { once: true });
+        }
+
+        // Oculta os elementos e os revela uma vez conforme entram na tela.
+        // Retorna { stop }, que desliga o observer e deixa tudo visível.
+        function createReveal(elements) {
+            const els = Array.from(elements);
+            if (!canReveal || !els.length || (reduceMotionQuery && reduceMotionQuery.matches)) return null;
+
+            // A margem superior enorme faz contar também o que foi pulado (End, âncora,
+            // rolagem restaurada). Threshold 0: funciona em blocos mais altos que a tela.
+            const observer = new IntersectionObserver(entries => {
+                let order = 0;
+                entries.forEach(entry => {
+                    if (!entry.isIntersecting) return;
+                    const el = entry.target;
+                    observer.unobserve(el);
+                    if (entry.boundingClientRect.bottom <= 0) {
+                        clearReveal(el); // já passou da tela: aparece sem animar
+                        return;
+                    }
+                    el.style.setProperty('--reveal-delay', Math.min(order++ * REVEAL_STEP, REVEAL_MAX_DELAY) + 'ms');
+                    el.classList.remove('reveal-armed');
+                    el.classList.add('reveal-in');
+                });
+            }, { threshold: 0, rootMargin: '100000px 0px -40px 0px' });
+
+            const onEnd = ev => {
+                const el = ev.currentTarget;
+                const lastAnimation = el.dataset.reveal === 'phase' ? 'projectPhaseTrace' : 'projectReveal';
+                if (ev.target === el && ev.animationName === lastAnimation) clearReveal(el);
+            };
+
+            let stopped = false;
+            els.forEach(el => {
+                clearReveal(el);
+                el.classList.add('reveal-armed');
+                el.addEventListener('animationend', onEnd);
+            });
+            whenPageRevealed(() => {
+                if (!stopped) els.forEach(el => observer.observe(el));
+            });
+
+            return {
+                stop() {
+                    stopped = true;
+                    observer.disconnect();
+                    els.forEach(el => {
+                        el.removeEventListener('animationend', onEnd);
+                        clearReveal(el);
+                    });
+                }
+            };
+        }
+
+        function stopReveals() {
+            if (viewReveal) viewReveal.stop();
+            if (pageReveal) pageReveal.stop();
+            viewReveal = pageReveal = null;
+        }
+
+        if (reduceMotionQuery && reduceMotionQuery.addEventListener) {
+            reduceMotionQuery.addEventListener('change', ev => { if (ev.matches) stopReveals(); });
+        }
+
+        // Anterior/próximo ficam no fim da página: leva ao começo do projeto aberto
+        function stepToProject(projectId) {
+            switchProject(projectId);
+            const view = document.getElementById('project-' + projectId);
+            const header = document.querySelector('header');
+            if (!view) return;
+            const offset = header ? header.getBoundingClientRect().bottom + 16 : 16;
+            window.scrollTo({ top: Math.max(0, view.getBoundingClientRect().top + window.scrollY - offset), behavior: 'instant' });
+        }
+
         function switchProject(projectId) {
             if (!validProjects.includes(projectId)) {
                 projectId = 'validador-documental';
             }
 
-            // Oculta todas as views
-            document.querySelectorAll('.project-view').forEach(view => {
-                view.classList.add('hidden');
-                view.classList.remove('animate-project-enter');
-            });
+            // Reabrir o projeto que já está na tela não repete a entrada
+            if (projectId !== currentProjectId) {
+                currentProjectId = projectId;
+                if (viewReveal) viewReveal.stop();
+                viewReveal = null;
 
-            // Mostra a view selecionada com animação suave de entrada
-            const target = document.getElementById('project-' + projectId);
-            if (target) {
-                target.classList.remove('hidden');
-                void target.offsetWidth; // Dispara reflow para reiniciar animação
-                target.classList.add('animate-project-enter');
+                // Oculta todas as views
+                document.querySelectorAll('.project-view').forEach(view => {
+                    view.classList.add('hidden');
+                    view.classList.remove('animate-project-enter');
+                });
+
+                // Mostra a view selecionada: a entrada é o reveal dos blocos internos.
+                // Sem IntersectionObserver, mantém o fade único da view.
+                const target = document.getElementById('project-' + projectId);
+                if (target) {
+                    target.classList.remove('hidden');
+                    if (canReveal) {
+                        viewReveal = createReveal(target.querySelectorAll('[data-reveal]'));
+                    } else {
+                        void target.offsetWidth; // Dispara reflow para reiniciar animação
+                        target.classList.add('animate-project-enter');
+                    }
+                }
             }
 
             // Atualiza botões desktop e acessibilidade WAI-ARIA
@@ -800,11 +994,11 @@
             const nextLabel = document.getElementById('next-project-label');
 
             if (prevBtn && prevLabel) {
-                prevBtn.onclick = () => switchProject(prevId);
+                prevBtn.onclick = () => stepToProject(prevId);
                 prevLabel.textContent = projectNames[prevId] || 'Projeto Anterior';
             }
             if (nextBtn && nextLabel) {
-                nextBtn.onclick = () => switchProject(nextId);
+                nextBtn.onclick = () => stepToProject(nextId);
                 nextLabel.textContent = projectNames[nextId] || 'Próximo Projeto';
             }
 
@@ -860,7 +1054,101 @@
             
             const targetId = idParam || hashParam || 'validador-documental';
             switchProject(targetId);
+
+            // Navegação e chamada final ficam fora das views: revelam uma vez por carga da página
+            pageReveal = createReveal(Array.from(document.querySelectorAll('[data-reveal]'))
+                .filter(el => !el.closest('.project-view')));
         });
+    </script>
+
+    <!-- Transição entre páginas (mesmo comportamento de index.html), isolada do script acima -->
+    <script>
+        (function () {
+            'use strict';
+
+            var overlay = document.getElementById('page-transition');
+            if (!overlay) return;
+            var overlayBar = overlay.querySelector('.page-transition__bar');
+            var reducedMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+            var entrySettled = false;
+            var leaving = false;
+
+            function setTransitionBar(scale) {
+                if (overlayBar) overlayBar.style.transform = 'scaleX(' + scale + ')';
+            }
+
+            // Avisa o reveal de que a página está à vista
+            function announceRevealed() {
+                document.dispatchEvent(new CustomEvent('page:revealed'));
+            }
+
+            function resetTransitionOverlay() {
+                leaving = false;
+                entrySettled = true;
+                overlay.classList.remove('is-covered');
+                setTransitionBar(0);
+                announceRevealed();
+            }
+
+            function finishEntry() {
+                if (entrySettled) return;
+                entrySettled = true;
+                setTransitionBar(1);
+                // Dois rAF garantem um frame com a barra completa antes de revelar a página
+                window.requestAnimationFrame(function () {
+                    window.requestAnimationFrame(function () {
+                        if (leaving) return;
+                        overlay.classList.remove('is-covered');
+                        window.setTimeout(announceRevealed, 140); // overlay já saiu da maior parte da tela
+                        window.setTimeout(function () {
+                            if (!leaving) setTransitionBar(0);
+                        }, 320);
+                    });
+                });
+            }
+
+            document.addEventListener('DOMContentLoaded', function () {
+                if (!entrySettled) setTransitionBar(0.55);
+            }, { once: true });
+            window.addEventListener('load', finishEntry, { once: true });
+            window.setTimeout(finishEntry, 1200); // rede de segurança: nunca deixar o overlay preso
+
+            // Voltar pelo bfcache reabre a página sem overlay
+            window.addEventListener('pageshow', function (ev) {
+                if (ev.persisted) resetTransitionOverlay();
+            });
+            document.addEventListener('visibilitychange', function () {
+                if (document.visibilityState === 'visible' && leaving) resetTransitionOverlay();
+            });
+
+            function shouldIntercept(link) {
+                if (!link || link.hasAttribute('download')) return false;
+                var target = link.getAttribute('target');
+                if (target && target !== '_self') return false;
+                var url;
+                try { url = new URL(link.href, window.location.href); } catch (e) { return false; }
+                if (!/^(https?|file):$/.test(url.protocol) || !/\.html?$/i.test(url.pathname)) return false;
+                if (url.origin !== window.location.origin) return false;
+                // Mesmo arquivo (âncora ou outra aba de projeto) não aciona o overlay
+                return url.pathname !== window.location.pathname;
+            }
+
+            document.addEventListener('click', function (ev) {
+                if (leaving || ev.defaultPrevented) return;
+                if (ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+                if (reducedMotionQuery && reducedMotionQuery.matches) return;
+                var link = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
+                if (!shouldIntercept(link)) return;
+                ev.preventDefault();
+                leaving = true;
+                entrySettled = true;
+                overlay.classList.add('is-covered');
+                setTransitionBar(0.9);
+                window.setTimeout(function () { window.location.href = link.href; }, 320);
+                // Se a navegação não ocorrer, libera a página
+                window.setTimeout(function () { if (leaving) resetTransitionOverlay(); }, 1600);
+            });
+        })();
     </script>
 </body>
 </html>
