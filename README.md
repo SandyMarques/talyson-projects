@@ -17,7 +17,7 @@ Repositório central de portfólio profissional e projetos de Inteligência Arti
 | `site/` | Portfólio publicado no GitHub Pages (ver seção [Portfólio](#-portfólio-site)). |
 | `Assistente-IA-com-RAG/` | Projeto 1 — chat RAG com FastAPI, LangChain e ChromaDB. |
 | `Automatizador-de-Planilhas-com-IA/` | Projeto 2 — automação de planilhas com Streamlit e DeepSeek. |
-| `motion-design/` | Skill de princípios de motion design usada como referência de animações. |
+| `.claude/skills/motion-design/` | Skill de princípios de motion design, carregada automaticamente pelo Claude Code e usada como referência de animações. |
 | `.github/workflows/static.yml` | Workflow de deploy do portfólio no GitHub Pages. |
 | `.github/workflows/tests.yml` | CI: roda o `pytest` dos dois projetos e checa o `site/` a cada push. |
 | `scripts/check_site.py` | Checagem do portfólio: HTML bem formado, `node --check` no JS embutido, links internos e versão/SRI dos CDNs. |
